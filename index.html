@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎾 Tennis Tracker — Matías</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+  :root {
+    --bg: #0f1923;
+    --card: #1a2733;
+    --accent: #c4f042;
+    --accent2: #4ecdc4;
+    --text: #e8e8e8;
+    --text2: #8899a6;
+    --win: #4ecdc4;
+    --loss: #ff6b6b;
+    --border: #2d3e4f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; }
+
+  header {
+    text-align: center;
+    padding: 30px 0 20px;
+  }
+
+  header h1 {
+    font-size: 2em;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  header p {
+    color: var(--text2);
+    margin-top: 5px;
+    font-size: 0.95em;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    margin: 25px 0;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 15px;
+    text-align: center;
+  }
+
+  .stat-card .value {
+    font-size: 2em;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .stat-card .label {
+    font-size: 0.8em;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  .stat-card.win .value { color: var(--win); }
+  .stat-card.loss .value { color: var(--loss); }
+
+  .section-title {
+    font-size: 1.1em;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin: 30px 0 15px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .chart-container {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .chart-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 600px) {
+    .chart-row { grid-template-columns: 1fr; }
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  thead th {
+    background: rgba(196, 240, 66, 0.08);
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 14px 16px;
+    text-align: left;
+  }
+
+  tbody tr {
+    border-top: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+  tbody td {
+    padding: 12px 16px;
+    font-size: 0.95em;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.8em;
+    font-weight: 600;
+  }
+
+  .badge.win { background: rgba(78,205,196,0.15); color: var(--win); }
+  .badge.loss { background: rgba(255,107,107,0.15); color: var(--loss); }
+
+  .badge.torneo { background: rgba(196,240,66,0.12); color: var(--accent); }
+  .badge.amistoso { background: rgba(136,153,166,0.15); color: var(--text2); }
+
+  .rival-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px;
+  }
+
+  .rival-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .rival-card .name {
+    font-weight: 600;
+    font-size: 1em;
+  }
+
+  .rival-card .record {
+    font-size: 0.9em;
+    color: var(--text2);
+  }
+
+  .rival-card .bar {
+    height: 4px;
+    background: var(--loss);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  .rival-card .bar-fill {
+    height: 100%;
+    background: var(--win);
+    border-radius: 2px;
+  }
+
+  .streak {
+    font-size: 1.2em;
+    letter-spacing: 3px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text2);
+  }
+
+  .empty-state .emoji { font-size: 3em; }
+  .empty-state p { margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎾 Tennis Tracker</h1>
+    <p>Matías González Novillo</p>
+  </header>
+
+  <div id="stats-grid" class="stats-grid"></div>
+
+  <div id="charts-section" style="display:none;">
+    <div class="section-title">Estadísticas</div>
+    <div class="chart-row">
+      <div class="chart-container">
+        <canvas id="winLossChart"></canvas>
+      </div>
+      <div class="chart-container">
+        <canvas id="monthlyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div id="rivals-section" style="display:none;">
+    <div class="section-title">Head to Head</div>
+    <div id="rival-grid" class="rival-grid"></div>
+  </div>
+
+  <div class="section-title">Partidos</div>
+  <div id="matches-table"></div>
+</div>
+
+<script>
+async function loadData() {
+  const res = await fetch('matches.json');
+  return await res.json();
+}
+
+function getStats(matches) {
+  const wins = matches.filter(m => m.result === 'W').length;
+  const losses = matches.filter(m => m.result === 'L').length;
+  const total = matches.length;
+  const winPct = total ? Math.round((wins / total) * 100) : 0;
+
+  let streak = 0;
+  let streakType = '';
+  for (let i = matches.length - 1; i >= 0; i--) {
+    if (i === matches.length - 1) {
+      streakType = matches[i].result;
+      streak = 1;
+    } else if (matches[i].result === streakType) {
+      streak++;
+    } else break;
+  }
+
+  const torneos = matches.filter(m => m.type === 'torneo').length;
+
+  return { wins, losses, total, winPct, streak, streakType, torneos };
+}
+
+function getRivalStats(matches) {
+  const rivals = {};
+  matches.forEach(m => {
+    if (!rivals[m.rival]) rivals[m.rival] = { wins: 0, losses: 0 };
+    if (m.result === 'W') rivals[m.rival].wins++;
+    else rivals[m.rival].losses++;
+  });
+  return Object.entries(rivals)
+    .map(([name, r]) => ({ name, ...r, total: r.wins + r.losses }))
+    .sort((a, b) => b.total - a.total);
+}
+
+function renderStats(stats) {
+  const grid = document.getElementById('stats-grid');
+  grid.innerHTML = `
+    <div class="stat-card"><div class="value">${stats.total}</div><div class="label">Partidos</div></div>
+    <div class="stat-card win"><div class="value">${stats.wins}</div><div class="label">Victorias</div></div>
+    <div class="stat-card loss"><div class="value">${stats.losses}</div><div class="label">Derrotas</div></div>
+    <div class="stat-card"><div class="value">${stats.winPct}%</div><div class="label">Win Rate</div></div>
+    <div class="stat-card"><div class="value streak">${(stats.streakType === 'W' ? '🟢' : '🔴').repeat(Math.min(stats.streak, 5))}</div><div class="label">Racha ${stats.streak}${stats.streakType}</div></div>
+    <div class="stat-card"><div class="value">${stats.torneos}</div><div class="label">Torneos</div></div>
+  `;
+}
+
+function renderTable(matches) {
+  const container = document.getElementById('matches-table');
+  if (!matches.length) {
+    container.innerHTML = '<div class="empty-state"><div class="emoji">🎾</div><p>No hay partidos registrados todavía.</p></div>';
+    return;
+  }
+  const sorted = [...matches].reverse();
+  container.innerHTML = `
+    <table>
+      <thead><tr><th>Fecha</th><th>Rival</th><th>Resultado</th><th>Score</th><th>Tipo</th></tr></thead>
+      <tbody>
+        ${sorted.map(m => `
+          <tr>
+            <td>${m.date}</td>
+            <td>${m.rival}</td>
+            <td><span class="badge ${m.result === 'W' ? 'win' : 'loss'}">${m.result === 'W' ? 'Victoria' : 'Derrota'}</span></td>
+            <td>${m.score}</td>
+            <td><span class="badge ${m.type}">${m.type === 'torneo' ? '🏆 Torneo' : '🤝 Amistoso'}</span></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderRivals(matches) {
+  const rivals = getRivalStats(matches);
+  if (!rivals.length) return;
+  document.getElementById('rivals-section').style.display = 'block';
+  const grid = document.getElementById('rival-grid');
+  grid.innerHTML = rivals.map(r => {
+    const pct = Math.round((r.wins / r.total) * 100);
+    return `
+      <div class="rival-card">
+        <div style="flex:1">
+          <div class="name">${r.name}</div>
+          <div class="record">${r.wins}W - ${r.losses}L (${pct}%)</div>
+          <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderCharts(matches) {
+  if (!matches.length) return;
+  document.getElementById('charts-section').style.display = 'block';
+
+  const wins = matches.filter(m => m.result === 'W').length;
+  const losses = matches.filter(m => m.result === 'L').length;
+
+  new Chart(document.getElementById('winLossChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Victorias', 'Derrotas'],
+      datasets: [{ data: [wins, losses], backgroundColor: ['#4ecdc4', '#ff6b6b'], borderWidth: 0 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#e8e8e8' } } }
+    }
+  });
+
+  const monthly = {};
+  matches.forEach(m => {
+    const key = m.date.substring(0, 7);
+    if (!monthly[key]) monthly[key] = { w: 0, l: 0 };
+    if (m.result === 'W') monthly[key].w++;
+    else monthly[key].l++;
+  });
+  const months = Object.keys(monthly).sort();
+
+  new Chart(document.getElementById('monthlyChart'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Victorias', data: months.map(m => monthly[m].w), backgroundColor: '#4ecdc4' },
+        { label: 'Derrotas', data: months.map(m => monthly[m].l), backgroundColor: '#ff6b6b' }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        x: { ticks: { color: '#8899a6' }, grid: { color: '#2d3e4f' }, stacked: true },
+        y: { ticks: { color: '#8899a6' }, grid: { color: '#2d3e4f' }, stacked: true }
+      },
+      plugins: { legend: { labels: { color: '#e8e8e8' } } }
+    }
+  });
+}
+
+loadData().then(data => {
+  const matches = data.matches.sort((a, b) => a.date.localeCompare(b.date));
+  const stats = getStats(matches);
+  renderStats(stats);
+  renderTable(matches);
+  renderRivals(matches);
+  renderCharts(matches);
+});
+</script>
+</body>
+</html>
