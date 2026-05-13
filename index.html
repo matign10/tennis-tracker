@@ -150,6 +150,7 @@
 
   .badge.win { background: rgba(78,205,196,0.15); color: var(--win); }
   .badge.loss { background: rgba(255,107,107,0.15); color: var(--loss); }
+  .badge.draw { background: rgba(255,214,10,0.15); color: #ffd60a; }
 
   .badge.torneo { background: rgba(196,240,66,0.12); color: var(--accent); }
   .badge.amistoso { background: rgba(136,153,166,0.15); color: var(--text2); }
@@ -248,8 +249,10 @@ async function loadData() {
 function getStats(matches) {
   const wins = matches.filter(m => m.result === 'W').length;
   const losses = matches.filter(m => m.result === 'L').length;
+  const draws = matches.filter(m => m.result === 'D').length;
   const total = matches.length;
-  const winPct = total ? Math.round((wins / total) * 100) : 0;
+  const decided = wins + losses;
+  const winPct = decided ? Math.round((wins / decided) * 100) : 0;
 
   let streak = 0;
   let streakType = '';
@@ -264,7 +267,7 @@ function getStats(matches) {
 
   const torneos = matches.filter(m => m.type === 'torneo').length;
 
-  return { wins, losses, total, winPct, streak, streakType, torneos };
+  return { wins, losses, draws, total, winPct, streak, streakType, torneos };
 }
 
 function getRivalStats(matches) {
@@ -285,8 +288,9 @@ function renderStats(stats) {
     <div class="stat-card"><div class="value">${stats.total}</div><div class="label">Partidos</div></div>
     <div class="stat-card win"><div class="value">${stats.wins}</div><div class="label">Victorias</div></div>
     <div class="stat-card loss"><div class="value">${stats.losses}</div><div class="label">Derrotas</div></div>
+    <div class="stat-card"><div class="value">${stats.draws}</div><div class="label">Empates</div></div>
     <div class="stat-card"><div class="value">${stats.winPct}%</div><div class="label">Win Rate</div></div>
-    <div class="stat-card"><div class="value streak">${(stats.streakType === 'W' ? '🟢' : '🔴').repeat(Math.min(stats.streak, 5))}</div><div class="label">Racha ${stats.streak}${stats.streakType}</div></div>
+    <div class="stat-card"><div class="value streak">${(stats.streakType === 'W' ? '🟢' : stats.streakType === 'L' ? '🔴' : '🟡').repeat(Math.min(stats.streak, 5))}</div><div class="label">Racha ${stats.streak}${stats.streakType}</div></div>
     <div class="stat-card"><div class="value">${stats.torneos}</div><div class="label">Torneos</div></div>
   `;
 }
@@ -306,7 +310,7 @@ function renderTable(matches) {
           <tr>
             <td>${m.date}</td>
             <td>${m.rival}</td>
-            <td><span class="badge ${m.result === 'W' ? 'win' : 'loss'}">${m.result === 'W' ? 'Victoria' : 'Derrota'}</span></td>
+            <td><span class="badge ${m.result === 'W' ? 'win' : m.result === 'L' ? 'loss' : 'draw'}">${m.result === 'W' ? 'Victoria' : m.result === 'L' ? 'Derrota' : 'Empate'}</span></td>
             <td>${m.score}</td>
             <td><span class="badge ${m.type}">${m.type === 'torneo' ? '🏆 Torneo' : '🤝 Amistoso'}</span></td>
           </tr>

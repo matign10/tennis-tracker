@@ -1,4 +1,21 @@
 {
   "player": "Matías González Novillo",
-  "matches": []
+  "matches": [
+    {
+      "date": "2026-05-12",
+      "rival": "Federico Foreiter",
+      "score": "6-4 6-6 (inc.)",
+      "result": "D",
+      "type": "amistoso",
+      "notes": "No se terminó"
+    },
+    {
+      "date": "2026-05-12",
+      "rival": "Ezequiel",
+      "score": "6-0 6-4",
+      "result": "W",
+      "type": "torneo",
+      "notes": "Club BBVA"
+    }
+  ]
 }
